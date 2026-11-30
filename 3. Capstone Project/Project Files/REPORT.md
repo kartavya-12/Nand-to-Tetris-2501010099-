@@ -185,16 +185,3 @@ The rendered Hack screen display during key press:
 > 2. `Box.asm` was revised to use the canonical instruction `M=D+M` on line 83 (`@32; D=A; @row_ptr; M=D+M;`), ensuring 100% strict compliance with both official Hack hardware simulators and custom assemblers.
 
 ---
-
-## 6. Viva Defense Guide (5-Minute On-The-Spot Modifications)
-
-During the viva, the examiner will ask to explain the design and make an on-the-spot change. Here is the reference guide:
-
-| Requested Change | Exact Lines in `Box.asm` to Modify | Explanation |
-| :--- | :--- | :--- |
-| **Move the box DOWN by $N$ rows** | Change `@19552` to `@(19552 + 32 * N)` | Row base address is $\text{SCREEN} + 32 \times \text{row}$. Adding $32 \times N$ moves the start down by $N$ rows. |
-| **Move the box UP by $N$ rows** | Change `@19552` to `@(19552 - 32 * N)` | Subtracting $32 \times N$ shifts the start row upward. |
-| **Move the box RIGHT by $C$ words (16 pixels per word)** | Change `@row_ptr; D=M; @word_ptr; M=D` to add offset $C$ | e.g. `@row_ptr; D=M; @1; D=D+A; @word_ptr; M=D` starts drawing 1 word (16 pixels) away from the left edge. |
-| **Change Box Height (e.g. from 20 to $H$ rows)** | Change `@20` to `@H` | Line 38: `@20; D=A; @rows_left; M=D`. Modifying this changes the row iteration count. |
-| **Change Box Width (e.g. from 4 to $W$ words)** | Change `@4` to `@W` | Line 50: `@4; D=A; @cols_left; M=D`. Modifying this changes the columns drawn per row. |
-| **Invert Key Behavior (Box when key NOT pressed)** | Change `D;JNE` at line 14 to `D;JEQ` | Causes the box to appear by default and clear when a key is held down. |
