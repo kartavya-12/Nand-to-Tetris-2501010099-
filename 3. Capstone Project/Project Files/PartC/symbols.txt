@@ -1,0 +1,20 @@
+// Symbol Table for Box.asm
+// Student: Kartavya | Roll No: 2501010099 | K = 99 (K mod 3 = 0)
+
+=== LABELS (ROM Addresses) ===
+Label                    ROM Address (Dec)  ROM Address (Hex) 
+------------------------------------------------------------
+MAIN_LOOP                0                  0x0000
+KEY_PRESSED              8                  0x0008
+DRAW_BOX                 10                 0x000A
+ROW_LOOP                 18                 0x0012
+COL_LOOP                 26                 0x001A
+
+=== VARIABLES (RAM Addresses starting at 16) ===
+Variable                 RAM Address (Dec)  RAM Address (Hex) 
+------------------------------------------------------------
+color                    16                 0x0010
+row_ptr                  17                 0x0011
+rows_left                18                 0x0012
+word_ptr                 19                 0x0013
+cols_left                20                 0x0014

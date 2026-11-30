@@ -1,0 +1,87 @@
+// This file is part of www.nand2tetris.org
+// and the book "The Elements of Computing Systems"
+// by Nisan and Schocken, MIT Press.
+// File name: CPU.hdl
+
+/**
+ * The Hack CPU (Central Processing unit), consisting of an ALU,
+ * two registers named A and D, and a program counter named PC.
+ * The CPU is designed to fetch and execute instructions written in 
+ * the Hack machine language. In the case of a C-instruction, the 
+ * d and j bits code for what to do with the ALU output and whether 
+ * or not to jump, while the c bits code for the ALU function.
+ * In the case of an A-instruction, the 15-bit value is loaded into 
+ * the A register.
+ */
+
+CHIP CPU {
+
+    IN  inM[16],         // M value input  (M = contents of RAM[A])
+        instruction[16], // Instruction for execution
+        reset;           // Signals whether to re-start the current
+                         // program (reset==1) or continue executing
+                         // the current program (reset==0).
+
+    OUT outM[16],        // M value output
+        writeM,          // Write to M? 
+        addressM[15],    // Address in data memory (of M)
+        pc[15];          // address of next instruction
+
+    PARTS:
+    // Instruction decoding:
+    // instruction[15] == 0 => A-instruction, 1 => C-instruction
+    Not(in=instruction[15], out=isA);
+    Not(in=isA, out=isC);
+
+    // A-Register logic:
+    // Either an A-instruction (loads instruction value)
+    // or a C-instruction with destination bit d1 (instruction[5]) == 1
+    And(a=isC, b=instruction[5], out=cDestA);
+    Or(a=isA, b=cDestA, out=loadA);
+    Mux16(a=instruction, b=aluOut, sel=instruction[15], out=inA);
+    ARegister(in=inA, load=loadA, out=aOut, out[0..14]=addressM);
+
+    // D-Register logic:
+    // Loaded only on C-instruction when destination bit d2 (instruction[4]) == 1
+    And(a=isC, b=instruction[4], out=loadD);
+    DRegister(in=aluOut, load=loadD, out=dOut);
+
+    // ALU input selection:
+    // a-bit (instruction[12]) selects between A-register and memory input inM
+    Mux16(a=aOut, b=inM, sel=instruction[12], out=aluY);
+
+    // ALU execution:
+    ALU(x=dOut, y=aluY,
+        zx=instruction[11],
+        nx=instruction[10],
+        zy=instruction[9],
+        ny=instruction[8],
+        f=instruction[7],
+        no=instruction[6],
+        out=aluOut, out=outM,
+        zr=zrOut,
+        ng=ngOut);
+
+    // writeM output logic:
+    // destination bit d3 (instruction[3]) on C-instruction
+    And(a=isC, b=instruction[3], out=writeM);
+
+    // Program Counter (PC) jump logic:
+    // j1 = instruction[2] (jump if negative)
+    // j2 = instruction[1] (jump if zero)
+    // j3 = instruction[0] (jump if positive)
+    Or(a=zrOut, b=ngOut, out=notPos);
+    Not(in=notPos, out=isPos);
+
+    And(a=instruction[2], b=ngOut, out=jNeg);
+    And(a=instruction[1], b=zrOut, out=jZero);
+    And(a=instruction[0], b=isPos, out=jPos);
+
+    Or(a=jNeg, b=jZero, out=jNegOrZero);
+    Or(a=jNegOrZero, b=jPos, out=condMet);
+
+    And(a=isC, b=condMet, out=jump);
+
+    // Program Counter:
+    PC(in=aOut, load=jump, inc=true, reset=reset, out[0..14]=pc);
+}
